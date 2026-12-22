@@ -48,7 +48,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     actionTimeout: 15_000,
-    navigationTimeout: 30_000,
+    navigationTimeout: 60_000, // shared demo server; a CI shard once lost its whole run to a 30 s first navigation
     testIdAttribute: 'data-testid',
     locale: 'en-US',
     timezoneId: 'Asia/Kolkata',

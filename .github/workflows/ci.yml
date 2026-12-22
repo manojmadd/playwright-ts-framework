@@ -33,8 +33,8 @@ jobs:
     name: Lint · typecheck · format
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -49,15 +49,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
       - name: Run API and hybrid projects
         run: npx playwright test --project=api --project=hybrid ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: blob-api
@@ -74,8 +74,8 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -84,7 +84,7 @@ jobs:
         id: pw
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: browser-cache
         with:
           path: ~/.cache/ms-playwright
@@ -100,14 +100,14 @@ jobs:
           npx playwright test --project=chromium --project=firefox --project=webkit
           --shard=${{ matrix.shard }}/3
           ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: blob-ui-${{ matrix.shard }}
           path: blob-report
           retention-days: 7
       - name: Upload run-history database
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: history-ui-${{ matrix.shard }}
@@ -121,13 +121,13 @@ jobs:
     if: ${{ !cancelled() && needs.api.result != 'skipped' && needs.ui.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: blob-*
           path: all-blob-reports
@@ -136,7 +136,7 @@ jobs:
         run: npx playwright merge-reports --reporter html,junit ./all-blob-reports
         env:
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: results.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: |
@@ -145,7 +145,7 @@ jobs:
           retention-days: 14
       - name: Test summary
         if: always()
-        uses: dorny/test-reporter@v1
+        uses: dorny/test-reporter@v3
         with:
           name: Playwright results
           path: results.xml

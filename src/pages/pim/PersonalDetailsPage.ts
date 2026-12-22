@@ -14,7 +14,7 @@ export class PersonalDetailsPage extends BasePage {
   readonly detailsForm: Locator = this.page.locator('form').first();
 
   async open(empNumber: string): Promise<void> {
-    await this.page.goto(`${this.path}/${empNumber}`);
+    await this.page.goto(`${this.path}/${empNumber}`, { waitUntil: 'domcontentloaded' });
     await this.waitForReady();
   }
 

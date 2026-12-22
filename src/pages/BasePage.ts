@@ -20,7 +20,9 @@ export abstract class BasePage {
   }
 
   async goto(): Promise<this> {
-    await this.page.goto(this.path);
+    // 'load' waits for every asset of the demo app, which can take over 30 s under load; the page's own
+    // waitForReady() is the real readiness signal, so only wait for the document here
+    await this.page.goto(this.path, { waitUntil: 'domcontentloaded' });
     await this.waitForReady();
     return this;
   }
