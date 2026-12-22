@@ -12,7 +12,19 @@ export default tseslint.config(
     ...playwright.configs['flat/recommended'],
     rules: {
       ...playwright.configs['flat/recommended'].rules,
-      'playwright/expect-expect': 'error',
+      // page objects expose expect*() helpers; count them as assertions
+      'playwright/expect-expect': [
+        'error',
+        {
+          assertFunctionNames: [
+            'expectLoaded',
+            'expectError',
+            'expectToast',
+            'expectUrl',
+            'loginExpectingSuccess',
+          ],
+        },
+      ],
       'playwright/no-wait-for-timeout': 'error',
       'playwright/no-skipped-test': 'warn',
     },
