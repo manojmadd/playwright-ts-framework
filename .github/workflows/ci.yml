@@ -117,7 +117,8 @@ jobs:
   report:
     name: Merge reports
     needs: [api, ui]
-    if: always()
+    # run even when a test job failed (so the report shows what failed), but not when a red quality gate skipped them
+    if: ${{ !cancelled() && needs.api.result != 'skipped' && needs.ui.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
