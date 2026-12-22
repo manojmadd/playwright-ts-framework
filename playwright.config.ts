@@ -14,7 +14,7 @@ import { STORAGE_STATE } from './src/config/paths';
 const uiProject = (name: string, device: (typeof devices)[string]) => ({
   name,
   testDir: './tests',
-  testIgnore: /tests\/api\//,
+  testIgnore: /tests\/(api|hybrid)\//,
   dependencies: ['setup'],
   use: { ...device, storageState: STORAGE_STATE },
 });
@@ -35,6 +35,8 @@ export default defineConfig({
     ['list'],
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
     ['junit', { outputFile: 'test-results/junit.xml' }],
+    // run history in SQLite: npm run history
+    ['./src/reporters/SqliteReporter.ts'],
   ],
 
   use: {
@@ -62,6 +64,12 @@ export default defineConfig({
     {
       name: 'api',
       testDir: './tests/api',
+      use: { baseURL: env.API_URL, extraHTTPHeaders: { Accept: 'application/json' } },
+    },
+    {
+      // API + SQLite reconciliation, no browser
+      name: 'hybrid',
+      testDir: './tests/hybrid',
       use: { baseURL: env.API_URL, extraHTTPHeaders: { Accept: 'application/json' } },
     },
   ],

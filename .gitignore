@@ -4,7 +4,8 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
-playwright/.auth/
+playwright/.auth
+playwright/.data/
 *.log
 .DS_Store
 Thumbs.db

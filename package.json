@@ -13,6 +13,8 @@
     "test:regression": "playwright test --grep @regression",
     "test:ui": "playwright test --project=chromium --project=firefox --project=webkit",
     "test:api": "playwright test --project=api",
+    "test:hybrid": "playwright test --project=hybrid",
+    "history": "node scripts/history.ts",
     "test:headed": "playwright test --project=chromium --headed",
     "test:debug": "playwright test --project=chromium --debug",
     "report": "playwright show-report",

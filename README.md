@@ -3,7 +3,7 @@
 Playwright + TypeScript test automation framework covering UI (OrangeHRM open demo), API (restful-booker)
 and SQL reconciliation, with GitHub Actions and Azure DevOps pipelines.
 
-> Status: M4 — UI suites (85 tests, 3 browsers) + API layer for restful-booker: typed clients, zod response contracts, CRUD, negative and contract suites (16 tests).
+> Status: M5 — UI (85 tests, 3 browsers), API (16) and hybrid API ↔ SQLite reconciliation (2) suites, plus a SQLite run-history reporter with a trend query.
 > See [docs/architecture.md](docs/architecture.md) for the full blueprint and milestones.
 
 ## Quick start
@@ -14,6 +14,9 @@ npx playwright install
 cp .env.example .env
 npm run test:smoke            # @smoke on chromium + firefox + webkit
 npm run report                # open the HTML report
+npm run test:api              # restful-booker API suites
+npm run test:hybrid           # API ↔ SQLite reconciliation
+npm run history               # run history, slowest tests, ever-failed tests (SQL over the reporter DB)
 ```
 
 ## How a test is wired
@@ -54,6 +57,26 @@ tests/api/*.spec.ts  →  import { test, expect } from '@fixtures/api'
                          └─ token             worker-scoped: one login per worker
 ApiClient.parse(response, schema, status)  →  status check + zod validation → typed object, or a precise contract error
 ```
+
+### Hybrid suite (`npm run test:hybrid`)
+
+`tests/hybrid/booking-reconciliation.spec.ts` creates bookings on the API, records each in a SQLite **ledger**
+(`src/db/BookingLedger.ts`), reads the API back independently and reconciles both sides **record by record** and
+**in aggregate** (`COUNT`, `SUM(totalprice)`, deposits paid, `AVG` nights via `julianday`). A second test plants a
+drifted ledger value and proves the comparison catches it.
+
+```
+src/db/Database.ts     typed wrapper over node:sqlite (built into Node, no native addon): get/one/all parse rows with zod
+src/db/migrations.ts   forward-only migrations recorded in schema_migrations
+src/fixtures/db.ts     one database file per worker (playwright/.data/hybrid-w<N>.sqlite), runTag isolates each test's rows
+```
+
+### Run history (`npm run history`)
+
+`src/reporters/SqliteReporter.ts` is a custom Playwright reporter that writes every result (project, file, title, tags,
+status, duration, retry, error, git sha) to `playwright/.data/history.sqlite` through the same Database layer.
+`scripts/history.ts` then answers with SQL: last runs with pass/fail/flaky counts, slowest tests by average
+duration, and tests that have ever failed. It runs on Node's native TypeScript support, no extra tooling.
 
 Shared building blocks: `DataTable` (columns by header text, row by content, icon-matched row actions, empty state) and
 `Form` (fields by label, custom dropdowns, autocomplete, inline errors) in `src/pages/components`.
