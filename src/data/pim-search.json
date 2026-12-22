@@ -1,0 +1,4 @@
+{
+  "employmentStatuses": ["Full-Time Permanent", "Full-Time Probation", "Part-Time Contract", "Freelance"],
+  "includeOptions": ["Current Employees Only", "Current and Past Employees", "Past Employees Only"]
+}

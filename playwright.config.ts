@@ -27,7 +27,7 @@ export default defineConfig({
   // shared public demo server: keep local parallelism modest
   workers: env.CI ? 4 : 3,
   // the public demo backend can take 30s+ on login under load; see README "Known environment behaviour"
-  timeout: 60_000,
+  timeout: 90_000,
   expect: { timeout: 10_000 },
   outputDir: 'test-results',
 

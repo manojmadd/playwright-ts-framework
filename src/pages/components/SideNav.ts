@@ -30,8 +30,9 @@ export class SideNav {
 
   async open(name: MenuItem): Promise<void> {
     await this.item(name).click();
+    // a module switch is a full page load on the demo server: allow the same budget as login
     await expect(this.page.locator('.oxd-topbar-header-breadcrumb h6').first()).toHaveText(name, {
-      timeout: 30_000,
+      timeout: 45_000,
     });
   }
 
