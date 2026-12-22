@@ -1,5 +1,9 @@
 # playwright-ts-framework — Blueprint (v1, 2026-12-22)
 
+> This is the plan the framework was built from, kept as written. All seven milestones are delivered; where the
+> build diverged from the plan, the "As built" notes below say how. The decisions and lessons that came out of
+> building it are in [decisions.md](decisions.md).
+
 Repo: `github.com/manojmadd/playwright-ts-framework` (personal account only; nothing from any employer).
 Goal: a framework that backs every Playwright claim on the resume and that Manoj can explain layer by layer in an interview.
 
@@ -106,6 +110,14 @@ playwright-ts-framework/
 
 Test count target: ~30 (UI 16, API 10, hybrid 2-4), all green on 3 browsers.
 
+**As built (2026-12-22):** UI 85 (= 28 specs × 3 browsers + setup), API 16, hybrid 2; all green locally and in CI.
+Differences from the plan above: (1) readiness is per page, not a global spinner rule; (3) fixtures are split into
+`test.ts` (UI), `api.ts` and `db.ts` (API + SQLite) instead of one file; (6) a `hybrid` project runs API + DB
+without a browser; (7) the DB is a ledger the test writes to, reconciled against the API, rather than seeded reference
+data; (10) CI shards by test (3 shards × 3 browsers) with blob reports merged into one, and GitHub Pages publishing was
+not added; (11) no Husky, the three gates run in CI instead; (12) a SQLite run-history reporter and `npm run history`
+were added beyond the plan.
+
 ---------------------------------------------------------------------
 ## 4. Build milestones (each ends with a push)
 | M | Deliverable | Push message |
@@ -116,7 +128,7 @@ Test count target: ~30 (UI 16, API 10, hybrid 2-4), all green on 3 browsers.
 | 4 | API client + zod schemas + booking auth/CRUD/negative specs | `feat(api): restful-booker client and contract tests` |
 | 5 | SQLite db layer + hybrid UI→API→DB spec | `feat(e2e): UI/API/DB reconciliation` |
 | 6 | GitHub Actions (PR + nightly + Pages), azure-pipelines.yml, Dockerfile | `ci: GitHub Actions, Azure DevOps YAML, Docker` |
-| 7 | README, docs/architecture.md, screenshots, badges; portfolio `FRAMEWORK_REPO` filled | `docs: README, architecture, badges` |
+| 7 | README, docs/architecture.md, decisions.md, LICENSE, badges; portfolio `FRAMEWORK_REPO` filled | `docs: README, architecture, badges` |
 
 ---------------------------------------------------------------------
 ## 5. Environment facts & decisions (confirm before go-ahead)
@@ -130,4 +142,4 @@ Test count target: ~30 (UI 16, API 10, hybrid 2-4), all green on 3 browsers.
 - **Old scaffold** in OneDrive AutomationHandson stays untouched; the new repo starts clean.
 - **Node 26 / npm 11** available; PowerShell execution policy is Restricted → use `npx.cmd` / `npm.cmd` in PowerShell, or Git Bash.
 
-Next after go-ahead: M1.
+All milestones delivered. See the commit history for the push per milestone.
