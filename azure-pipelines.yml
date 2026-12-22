@@ -1,0 +1,100 @@
+# Azure DevOps pipeline for this framework. Generic: no organisation-specific
+# agents, variable groups or service connections. Mirrors .github/workflows/ci.yml:
+#   Quality (lint, typecheck, format) → Test (API + hybrid job, UI matrix by browser) → Report (merged HTML + JUnit)
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+schedules:
+  - cron: '30 2 * * *'
+    displayName: Nightly regression (08:00 IST)
+    branches:
+      include: [main]
+    always: true
+
+variables:
+  CI: 'true'
+  nodeVersion: '26.x'
+  playwrightImage: 'mcr.microsoft.com/playwright:v1.66.1-noble'
+  npm_config_cache: $(Pipeline.Workspace)/.npm
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: Quality
+    displayName: Lint · typecheck · format
+    jobs:
+      - job: quality
+        steps:
+          - template: .azure/steps-install.yml
+          - script: npm run lint
+            displayName: ESLint
+          - script: npm run typecheck
+            displayName: TypeScript
+          - script: npm run format:check
+            displayName: Prettier
+
+  - stage: Test
+    dependsOn: Quality
+    jobs:
+      - job: api
+        displayName: API + hybrid (no browser)
+        steps:
+          - template: .azure/steps-install.yml
+          - script: npx playwright test --project=api --project=hybrid
+            displayName: Run API + hybrid projects
+          - template: .azure/steps-publish-blob.yml
+            parameters:
+              name: blob-api
+
+      - job: ui
+        displayName: UI
+        timeoutInMinutes: 40
+        container: $(playwrightImage) # browsers + OS deps pre-installed
+        strategy:
+          matrix:
+            chromium:
+              project: chromium
+            firefox:
+              project: firefox
+            webkit:
+              project: webkit
+        steps:
+          - template: .azure/steps-install.yml
+          - script: npx playwright test --project=$(project)
+            displayName: Run $(project)
+          - template: .azure/steps-publish-blob.yml
+            parameters:
+              name: blob-$(project)
+
+  - stage: Report
+    dependsOn: Test
+    condition: always()
+    jobs:
+      - job: merge
+        displayName: Merge reports
+        steps:
+          - template: .azure/steps-install.yml
+          - download: current
+            patterns: 'blob-*/**'
+            displayName: Download blob reports
+          - script: |
+              mkdir -p all-blob-reports
+              find "$(Pipeline.Workspace)" -path "*/blob-*/*.zip" -exec cp {} all-blob-reports/ \;
+              PLAYWRIGHT_JUNIT_OUTPUT_NAME=results.xml npx playwright merge-reports --reporter html,junit ./all-blob-reports
+            displayName: Merge into HTML + JUnit
+          - task: PublishTestResults@2
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: results.xml
+              testRunTitle: Playwright
+              failTaskOnFailedTests: true
+          - task: PublishPipelineArtifact@1
+            inputs:
+              targetPath: playwright-report
+              artifact: playwright-report

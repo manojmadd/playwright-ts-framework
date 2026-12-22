@@ -31,13 +31,16 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   outputDir: 'test-results',
 
-  reporter: [
-    ['list'],
-    ['html', { open: 'never', outputFolder: 'playwright-report' }],
-    ['junit', { outputFile: 'test-results/junit.xml' }],
-    // run history in SQLite: npm run history
-    ['./src/reporters/SqliteReporter.ts'],
-  ],
+  // CI: blob per shard/job, merged into one HTML + JUnit report by the pipeline (see .github/workflows/ci.yml).
+  // Local: list + HTML + JUnit. Both: run history into SQLite (npm run history).
+  reporter: env.CI
+    ? [['blob'], ['github'], ['./src/reporters/SqliteReporter.ts']]
+    : [
+        ['list'],
+        ['html', { open: 'never', outputFolder: 'playwright-report' }],
+        ['junit', { outputFile: 'test-results/junit.xml' }],
+        ['./src/reporters/SqliteReporter.ts'],
+      ],
 
   use: {
     baseURL: env.BASE_URL,

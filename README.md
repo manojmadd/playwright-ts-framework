@@ -1,9 +1,11 @@
 # playwright-ts-framework
 
+[![CI](https://github.com/manojmadd/playwright-ts-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/manojmadd/playwright-ts-framework/actions/workflows/ci.yml)
+
 Playwright + TypeScript test automation framework covering UI (OrangeHRM open demo), API (restful-booker)
 and SQL reconciliation, with GitHub Actions and Azure DevOps pipelines.
 
-> Status: M5 — UI (85 tests, 3 browsers), API (16) and hybrid API ↔ SQLite reconciliation (2) suites, plus a SQLite run-history reporter with a trend query.
+> Status: M6 — UI (85 tests, 3 browsers), API (16), hybrid API ↔ SQLite (2); GitHub Actions pipeline with sharded UI matrix and merged report, Azure DevOps YAML, Dockerfile.
 > See [docs/architecture.md](docs/architecture.md) for the full blueprint and milestones.
 
 ## Quick start
@@ -92,6 +94,25 @@ Shared building blocks: `DataTable` (columns by header text, row by content, ico
 | `npm run lint` / `typecheck` / `format:check` | quality gates |
 
 All targets are public demo systems; credentials in `.env.example` are the public demo defaults.
+
+## CI / CD
+
+```
+GitHub Actions (.github/workflows/ci.yml)        Azure DevOps (azure-pipelines.yml)
+quality  lint · typecheck · format               Quality stage
+api      api + hybrid projects (no browser)      Test stage: api job
+ui ×3    3 shards × chromium/firefox/webkit,     Test stage: matrix by browser in the
+         browsers cached by Playwright version     mcr.microsoft.com/playwright image
+report   blobs → merged HTML + JUnit, check run  Report stage: PublishTestResults + artifact
+```
+
+- `CI=true` switches the config to the **blob** reporter (one per job/shard) plus the GitHub annotations reporter;
+  the report job merges every blob into a single HTML + JUnit report, so a sharded run still reads as one.
+- Retries (2) and a fixed worker count apply only in CI; locally a flaky test fails loudly.
+- Triggers: push and PR to `main`, nightly at 08:00 IST, and manual dispatch with an optional `--grep` (e.g. `@smoke`).
+- The run-history SQLite database is uploaded as an artifact from every UI shard.
+- **Docker**: `docker build -t pw-framework .` then `docker run --rm -v "$PWD/playwright-report:/app/playwright-report" pw-framework`
+  runs the whole suite in the official Playwright image; append any `npx playwright test …` command to run a subset.
 
 ## Known environment behaviour
 
