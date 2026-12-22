@@ -22,6 +22,7 @@ export default tseslint.config(
             'expectToast',
             'expectUrl',
             'loginExpectingSuccess',
+            'expectBadCredentials',
           ],
         },
       ],

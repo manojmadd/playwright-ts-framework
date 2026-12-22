@@ -15,6 +15,8 @@ const schema = z.object({
   API_URL: z.string().url().optional(),
   APP_USERNAME: z.string().min(1).default('Admin'),
   APP_PASSWORD: z.string().min(1).default('admin123'),
+  API_USERNAME: z.string().min(1).default('admin'),
+  API_PASSWORD: z.string().min(1).default('password123'),
   CI: z
     .string()
     .optional()

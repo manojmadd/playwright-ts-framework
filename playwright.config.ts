@@ -62,7 +62,7 @@ export default defineConfig({
     {
       name: 'api',
       testDir: './tests/api',
-      use: { baseURL: env.API_URL },
+      use: { baseURL: env.API_URL, extraHTTPHeaders: { Accept: 'application/json' } },
     },
   ],
 });
