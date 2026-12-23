@@ -131,15 +131,13 @@ were added beyond the plan.
 | 7 | README, docs/architecture.md, decisions.md, LICENSE, badges; portfolio `FRAMEWORK_REPO` filled | `docs: README, architecture, badges` |
 
 ---------------------------------------------------------------------
-## 5. Environment facts & decisions (confirm before go-ahead)
-- **Where the repo lives:** Desktop and "AutomationHandson" are inside `OneDrive - Catalis` (work-synced). Proposal:
-  `C:\Users\ManojMaddheshiya\Projects\playwright-ts-framework` (local, not synced to work OneDrive).
+## 5. Environment notes
+- **Where the repo lives:** `C:\Users\<me>\Projects\playwright-ts-framework`, a local folder outside any cloud-synced directory.
 - **No Java / no Docker on this laptop:** Allure is out (needs Java); Playwright HTML + JUnit reporters instead.
-  Dockerfile is committed but only exercised in CI. No new global tools will be installed; everything is local `npm` deps.
-- **Git identity:** none set globally. Set **per-repo**: `Manoj Maddheshiya <manojmaddheshiya83@gmail.com>` (personal).
-- **Push method:** repo created on github.com/manojmadd through the personal Chrome ("Browser 1"); first `git push` will
-  trigger Git Credential Manager's browser sign-in, which Manoj completes himself (no token typed by Claude).
-- **Old scaffold** in OneDrive AutomationHandson stays untouched; the new repo starts clean.
-- **Node 26 / npm 11** available; PowerShell execution policy is Restricted → use `npx.cmd` / `npm.cmd` in PowerShell, or Git Bash.
+  Dockerfile is committed but only exercised in CI. No new global tools were installed; everything is a local `npm` dep.
+- **Git identity:** set per-repo (`Manoj Maddheshiya <manojmaddheshiya83@gmail.com>`), nothing global.
+- **Push method:** HTTPS with Git Credential Manager; the first `git push` opens the browser sign-in, so no token is ever
+  stored in the repo or typed into a shell.
+- **Node 26 / npm 11**; PowerShell execution policy is Restricted → use `npx.cmd` / `npm.cmd` in PowerShell, or Git Bash.
 
 All milestones delivered. See the commit history for the push per milestone.
