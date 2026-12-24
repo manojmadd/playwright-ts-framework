@@ -3,7 +3,7 @@
 [![CI](https://github.com/manojmadd/playwright-ts-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/manojmadd/playwright-ts-framework/actions/workflows/ci.yml)
 ![Playwright](https://img.shields.io/badge/Playwright-1.66-2EAD33?logo=playwright&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)
-![Node](https://img.shields.io/badge/Node-26-5FA04E?logo=node.js&logoColor=white)
+![Node](https://img.shields.io/badge/Node-20%2B-5FA04E?logo=node.js&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-103%20across%203%20browsers%20%2B%20API%20%2B%20DB-blue)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -13,6 +13,22 @@ Playwright + TypeScript test automation framework: **UI** on three browser engin
 
 Targets are public demo systems ([OrangeHRM open demo](https://opensource-demo.orangehrmlive.com) for UI,
 [restful-booker](https://restful-booker.herokuapp.com) for API); nothing here comes from any employer.
+
+> **Status: complete.** All seven milestones are built, pushed and verified green in CI.
+> This is one of three frameworks that share the same design approach:
+> **playwright-ts-framework** (this repo: UI + API + SQL in TypeScript) ·
+> [selenium-java-hybrid-framework](https://github.com/manojmadd/selenium-java-hybrid-framework) (UI, Java) ·
+> [rest-assured-api-framework](https://github.com/manojmadd/rest-assured-api-framework) (API, Java).
+
+## Contents
+
+1. [What it shows](#what-it-shows)
+2. [Run it yourself](#run-it-yourself) (prerequisites, first run, picking tests, reports, CI, Docker, troubleshooting)
+3. [Architecture](#architecture)
+4. [Test suites](#test-suites)
+5. [CI / CD](#ci--cd)
+6. [Add a new UI test](#add-a-new-ui-test-in-three-steps)
+7. [Design decisions](#design-decisions-and-lessons)
 
 ## What it shows
 
@@ -31,24 +47,91 @@ Targets are public demo systems ([OrangeHRM open demo](https://opensource-demo.o
 | CI/CD | GitHub Actions (quality gate, sharded matrix, merged report), Azure DevOps YAML, Dockerfile |
 | Quality gates | ESLint (playwright plugin), Prettier, `tsc --noEmit` strict, all enforced in CI |
 
-## Quick start
+## Run it yourself
+
+### 1. Prerequisites
+
+| Tool | Version | Check |
+| --- | --- | --- |
+| Node.js | 20 or newer (built and tested on 26) | `node --version` |
+| npm | ships with Node | `npm --version` |
+| Git | any recent | `git --version` |
+| Internet | the targets are public demo sites | |
+
+No browser installation is needed: Playwright downloads its own Chromium, Firefox and WebKit builds in step 2.
+
+### 2. First run (about five minutes)
 
 ```bash
-npm ci
-npx playwright install
-cp .env.example .env            # public demo defaults, nothing secret
-npm run test:smoke              # @smoke on chromium + firefox + webkit + api
-npm run report                  # open the HTML report
+git clone https://github.com/manojmadd/playwright-ts-framework.git
+cd playwright-ts-framework
+npm ci                        # exact versions from package-lock.json
+npx playwright install        # browsers; on a fresh Linux box use: npm run browsers (adds OS deps)
+cp .env.example .env          # public demo credentials, nothing secret
+npm run test:smoke            # @smoke on chromium + firefox + webkit + api
+npm run report                # opens playwright-report/index.html
 ```
 
-| Script                                         | What it runs                                      |
-| ---------------------------------------------- | ------------------------------------------------- |
-| `npm test`                                     | everything: 3 browsers + api + hybrid             |
-| `npm run test:smoke` / `test:regression`       | by tag                                            |
-| `npm run test:ui` / `test:api` / `test:hybrid` | by project                                        |
-| `npm run test:headed` / `test:debug`           | chromium, visible / inspector                     |
-| `npm run history`                              | last runs, slowest tests, ever-failed tests (SQL) |
-| `npm run lint` / `typecheck` / `format:check`  | quality gates (same commands CI runs)             |
+You should see the `list` reporter print every test, then a green summary line with the number passed and no
+failures. The first UI test of each browser takes longer: the `setup` project logs in once and saves the session.
+
+**Windows (PowerShell):** use `copy .env.example .env`. If `npx` or `npm` is refused by the execution policy
+("running scripts is disabled"), call `npx.cmd` and `npm.cmd` instead, or run the commands in Command Prompt.
+
+### 3. Pick what to run
+
+| Goal | Command |
+| --- | --- |
+| Everything (3 browsers + api + hybrid) | `npm test` |
+| By tag | `npm run test:smoke` · `npm run test:regression` |
+| By layer | `npm run test:ui` · `npm run test:api` · `npm run test:hybrid` |
+| One browser | `npx playwright test --project=chromium` |
+| One spec file | `npx playwright test tests/ui/login.spec.ts --project=chromium` |
+| One test by title | `npx playwright test -g "find the employee"` |
+| Watch the browser | `npm run test:headed` (visible) · `npm run test:debug` (inspector) · `npx playwright test --ui` |
+| Fewer parallel workers | `npx playwright test --workers=1` (gentler on the shared demo server) |
+| Another environment | `ENV=dev npm test` (PowerShell: `$env:ENV='dev'; npm test`); see `src/config/environments.ts` |
+| Quality gates only | `npm run lint` · `npm run typecheck` · `npm run format:check` |
+
+`-g` matches test titles, `--grep @smoke` matches tags, `--project` picks a project from `playwright.config.ts`
+(`setup`, `chromium`, `firefox`, `webkit`, `api`, `hybrid`). Flags combine freely.
+
+### 4. Read the results
+
+| Output | Where |
+| --- | --- |
+| HTML report | `playwright-report/index.html` (`npm run report` opens it) |
+| JUnit XML | `test-results/junit.xml` |
+| Trace, screenshot, video of a failed test | `test-results/<test-folder>/`; open a trace with `npm run trace -- test-results/<test-folder>/trace.zip` |
+| Run history (SQLite) | `playwright/.data/history.sqlite`; query it with `npm run history` (last runs, slowest tests, ever-failed tests) |
+| Logged-in session | `playwright/.auth/user.json` (delete it to force a fresh login) |
+
+### 5. Run it in CI or Docker
+
+- **GitHub Actions**: fork the repo and every push to `main` runs `.github/workflows/ci.yml`. To run it by hand,
+  open the **Actions** tab, choose **CI**, click **Run workflow** and optionally type a filter such as `@smoke`.
+  The merged HTML report and the history database are attached to the run as artifacts.
+- **Azure DevOps**: create a pipeline from the existing `azure-pipelines.yml`; it uses the official Playwright image
+  and needs no agent setup.
+- **Docker** (no Node on the machine required):
+
+  ```bash
+  docker build -t pw-framework .
+  docker run --rm -v "$PWD/playwright-report:/app/playwright-report" pw-framework          # whole suite
+  docker run --rm pw-framework npx playwright test --project=api                           # any other command
+  ```
+
+### 6. If something goes wrong
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `Executable doesn't exist at ...` | Browsers not downloaded: `npx playwright install` |
+| `npx : File ... npx.ps1 cannot be loaded` | PowerShell execution policy: use `npx.cmd` / `npm.cmd` |
+| Error at startup naming an env key (zod) | `.env` is missing or incomplete: compare it with `.env.example` |
+| Login or first navigation times out | The shared OrangeHRM demo is slow under load; the config already allows 60 s navigation and 90 s per test. Rerun, or use `--workers=1` |
+| `api` tests fail with 5xx | restful-booker is a public demo that restarts now and then; run `npm run test:api` again |
+| Dashboard test cannot find a widget | The demo was mid-reset; rerun (CI retries twice for this reason) |
+| `npm run format:check` fails | Run `npm run format` and commit |
 
 ## Architecture
 
@@ -136,9 +219,6 @@ report   blobs → merged HTML + JUnit, check run  Report stage: PublishTestResu
 - Retries (2) and a fixed worker count apply only in CI; locally a flaky test fails loudly.
 - Triggers: push and PR to `main`, nightly at 08:00 IST, manual dispatch with an optional `--grep` (e.g. `@smoke`).
 - The run-history SQLite database is uploaded as an artifact from every UI shard.
-- **Docker**: `docker build -t pw-framework .` then
-  `docker run --rm -v "$PWD/playwright-report:/app/playwright-report" pw-framework` runs the suite in the official
-  Playwright image; append any `npx playwright test …` command to run a subset.
 
 ## Add a new UI test in three steps
 
@@ -152,6 +232,14 @@ report   blobs → merged HTML + JUnit, check run  Report stage: PublishTestResu
 Short write-ups of the choices that were made and what the demo systems taught the suites, in
 [docs/decisions.md](docs/decisions.md). The original blueprint with the layer-by-layer rationale and as-built notes is
 in [docs/architecture.md](docs/architecture.md).
+
+## Related repositories
+
+| Repository | Stack | Scope |
+| --- | --- | --- |
+| **playwright-ts-framework** (this one) | Playwright, TypeScript, zod, node:sqlite | UI on 3 engines + API + SQL reconciliation |
+| [selenium-java-hybrid-framework](https://github.com/manojmadd/selenium-java-hybrid-framework) | Java 21, Selenium 4, TestNG, Cucumber | Web UI, CAPTCHA/OTP policy, payment matrix, Grid |
+| [rest-assured-api-framework](https://github.com/manojmadd/rest-assured-api-framework) | Java 21, REST Assured 7, TestNG, Cucumber, Karate, WireMock | REST API, contract tests, mocked gateway |
 
 ## License
 
